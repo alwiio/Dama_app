@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<div class="panel error-panel"><div class="eyebrow">ОПЕРАЦИЯ НЕ ЗАВЕРШЕНА</div><h1>{{ code }}</h1><p>{{ message }}</p><a class="btn btn-primary" href="{{ url_for('main.home') }}">На главную</a><button class="btn btn-outline-secondary" data-back>Вернуться назад</button></div>{% endblock %}
