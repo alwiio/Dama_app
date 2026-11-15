@@ -1,0 +1,4 @@
+dataset_name,size_mb,last_accessed,missing_fields_count,total_fields,checksum,created_at,modified_at,type,owner,category,copy_kind,verified,quality_status
+master_clients.csv,1024,2026-11-01,0,100,dddddddddddddddddddddddddddddddd,2025-01-01,2026-10-15,csv,MDM,master,original,true,ok
+products.csv,512,2026-11-01,1,200,eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee,2025-01-01,2026-10-20,csv,MDM,master,original,true,ok
+metrics.csv,256,2026-11-01,0,300,ffffffffffffffffffffffffffffffff,2026-01-01,2026-10-25,csv,Аналитика,reports,original,true,ok

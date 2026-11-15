@@ -1,0 +1,5 @@
+dataset_name,size_mb,last_accessed,missing_fields_count,total_fields,checksum,created_at,modified_at,type,owner,category,copy_kind,verified,quality_status
+clients_v1.csv,4096,2023-01-01,20,100,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,2022-01-01,2022-12-01,csv,Отдел продаж,clients,original,true,ok
+clients_copy.csv,4096,2026-11-01,20,100,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,2022-01-01,2022-12-01,csv,Отдел продаж,clients,backup,true,ok
+old_report.csv,2048,2023-06-01,30,100,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,2020-01-01,2023-05-01,csv,Аналитика,reports,original,true,ok
+clients_v2.csv,1024,2026-11-01,5,100,cccccccccccccccccccccccccccccccc,2025-01-01,2026-10-01,csv,Отдел продаж,clients,original,true,ok
