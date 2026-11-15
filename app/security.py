@@ -25,7 +25,8 @@ def audit(action, entity='', identifier=None, details=None):
 def required(name, maxlen=255):
     value = request.form.get(name, '').strip()
     if not value or len(value) > maxlen:
-        raise ValueError(f'Поле «{name}» обязательно, длина до {maxlen} символов.')
+        labels={'full_name':'ФИО','email':'Электронная почта','name':'Название','description':'Описание','weight':'Вес','category':'Категория','archive_days':'Срок архивирования','delete_days':'Срок удаления','id':'Идентификатор'}
+        raise ValueError(f'Поле «{labels.get(name,name)}» обязательно, длина до {maxlen} символов.')
     return value
 
 

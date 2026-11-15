@@ -102,7 +102,13 @@ def retention():
     from .services.inventory import seed_files
     if request.method=='POST':
         action=request.form.get('action')
-        if action=='seed':
+        if action=='auto_setting':
+            setting=db.session.get(Setting,'auto_archive')
+            if setting is None:
+                setting=Setting(key='auto_archive',value=False);db.session.add(setting)
+            setting.value=request.form.get('enabled')=='on'
+            audit('Настройка автоматического архива','settings','auto_archive',{'включено':setting.value})
+        elif action=='seed':
             seed_files(); audit('Создание тестовых файлов','filesystem')
         elif action=='rule':
             category=required('category',100)
@@ -122,7 +128,7 @@ def retention():
             for candidate in candidates():
                 if not candidate['archived']:
                     execute(candidate['actual_path'],'archive',candidate['checksum'])
-                    audit('Автоматическое архивирование','filesystem',candidate['actual_path']); count+=1
+                    audit('Автоматическое архивирование','filesystem',candidate['actual_path']); db.session.commit(); count+=1
             flash(f'Правила применены: архивировано {count} файлов. Архив остаётся на том же диске.','success')
         elif action in ('archive','delete'):
             confirmed('УДАЛИТЬ' if action=='delete' else 'АРХИВ')
@@ -132,7 +138,7 @@ def retention():
         else: raise ValueError('Неизвестная операция.')
         db.session.commit()
         return redirect(url_for('admin.retention'))
-    return render_template('retention.html',rules=rules(),candidates=candidates())
+    return render_template('retention.html',rules=rules(),candidates=candidates(),auto_archive=bool(db.session.get(Setting,'auto_archive') and db.session.get(Setting,'auto_archive').value))
 
 
 @bp.route('/backups',methods=['GET','POST'])

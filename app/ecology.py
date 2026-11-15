@@ -26,6 +26,8 @@ def store_result(organization_id,rows,kind,name,parameters,extra=None,assessment
         'uploaded_at':timestamp,'user_id':current_user.id,'records':rows,'records_count':len(rows),
         'content_checksum':content_checksum,'extra':extra or {},'ready':False}
     m=mongo()
+    m.metrics_results.create_index([('organization_id',1),('calculated_at',-1)])
+    m.source_metadata.create_index([('organization_id',1),('uploaded_at',-1)])
     sid=m.source_metadata.insert_one(source).inserted_id
     rid=None
     try:
@@ -60,6 +62,9 @@ def index():
         if request.form.get('kind')=='filesystem':
             rows,extra=inventory()
             rid=store_result(org.id,rows,'filesystem','Управляемый тестовый каталог',parameters,extra,aid)
+            from .services.retention import auto_archive
+            archived=auto_archive()
+            if archived: flash(f'По правилам администратора автоматически архивировано файлов: {archived}. Снимок расчёта отражает состояние до архивирования.','success')
         else:
             upload=request.files.get('file')
             if not upload or not upload.filename.lower().endswith('.csv'):
@@ -85,7 +90,7 @@ def detail(rid):
     source=mongo().source_metadata.find_one({'_id':result['source_id'],'ready':True})
     if not source: abort(404)
     q=request.args.get('q','').lower(); kind=request.args.get('type','')
-    minimum=number(request.args.get('min_mb',0),'Минимальный объём')
+    minimum=number(request.args.get('min_mb') or 0,'Минимальный объём')
     before=request.args.get('before','')
     if before:
         from datetime import date
@@ -106,9 +111,23 @@ def export(rid):
     result=mongo().metrics_results.find_one({'_id':object_id(rid),'ready':True})
     if not result: abort(404)
     from .main import csv_response
-    rows=[['Показатель','Значение']]
+    org=db.session.get(Organization,result['organization_id'])
+    rows=[['Показатель','Значение'],['Организация',org.name if org else ''],['Дата расчёта',result['calculated_at']]]
+    labels={'I':'Индекс экологичности I','control_mb':'Контрольный объём, МБ','total_mb':'Общий объём, МБ',
+        'duplicate_mb':'Избыточные копии, МБ','stale_mb':'Неиспользуемые данные, МБ','reclaimable_mb':'Потенциальное освобождение, МБ',
+        'checksum_coverage':'Покрытие контрольными суммами','avg_age_days':'Средний возраст, дни','max_age_days':'Максимальный возраст, дни',
+        'age_coverage':'Покрытие датами создания','incomplete_record_ratio':'Доля неполных записей','cost':'Стоимость, руб.',
+        'energy':'Оценочная энергия, кВт·ч','saved_cost':'Потенциальное снижение стоимости, руб.','saved_energy':'Потенциальное снижение энергии, кВт·ч',
+        'price':'Тариф, руб./ГБ','energy_rate':'Коэффициент, кВт·ч/ГБ','period':'Период','record_count':'Количество записей',
+        'evaluated_on':'Дата оценки','retention_coverage':'Покрытие правилами хранения','expired_mb':'Просроченный объём, МБ',
+        'expired_ratio':'Доля просроченного объёма','backup_copy_ratio':'Доля резервных копий','derived_copy_ratio':'Доля производных копий',
+        'unverified_ratio':'Доля не прошедших верификацию','conflict_ratio':'Доля противоречий','anomaly_ratio':'Доля аномалий',
+        'duplicate_cost':'Стоимость копий, руб.','stale_cost':'Стоимость старых данных, руб.',
+        'duplicate_energy':'Энергия копий, кВт·ч','stale_energy':'Энергия старых данных, кВт·ч'}
     for key,value in result['metrics'].items():
-        if not isinstance(value,(dict,list)): rows.append([key,'' if value is None else value])
+        if not isinstance(value,(dict,list)): rows.append([labels.get(key,key),'Недостаточно данных' if value is None else value])
+    rows += [[f'Вес {key}',value] for key,value in zip('VDSQ',result['metrics']['weights'])]
+    rows += [['Причина неполного расчёта',reason] for reason in result['metrics']['reasons']]
     rows += [[k,v if v is not None else 'Недостаточно данных'] for k,v in result['metrics']['components'].items()]
     rows += [['Рекомендация',r] for r in result['metrics']['recommendations']]
     audit('Экспорт CSV','metrics_results',rid); db.session.commit()

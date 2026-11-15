@@ -46,3 +46,10 @@ def test_csv_bom_and_missing_columns():
     assert parse_csv(data,TODAY)[0]['size_mb']==100
     for invalid in [b'name,size\na,2',b'\xff',b'dataset_name,size_mb,last_accessed,missing_fields_count,total_fields\na,1,no,0,5']:
         with pytest.raises(ValueError):parse_csv(invalid,TODAY)
+
+
+def test_additional_metrics_without_changing_index():
+    rows=[row(copy_kind='backup',verified='false',quality_status='anomaly',category='test',last_accessed='2020-01-01')]
+    m=calculate_ecology(rows,200,today=TODAY,retention_rules={'test':{'archive_days':365,'delete_days':730}})
+    assert m['backup_copy_ratio']==1 and m['unverified_ratio']==1 and m['anomaly_ratio']==1 and m['expired_ratio']==1
+    assert m['I']==pytest.approx((.5+1+0+.9)/4)

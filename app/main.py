@@ -108,7 +108,8 @@ def reports():
     if oid: query=query.filter_by(organization_id=oid)
     rows=query.order_by(Assessment.completed_at.desc()).all()
     selected=request.args.getlist('compare',type=int)
-    comparison=[a for a in rows if a.id in selected][:2]
+    if len(selected)>2: raise ValueError('Выберите не более двух оценок для сравнения.')
+    comparison=[a for a in rows if a.id in selected]
     if len(comparison)==2 and comparison[0].organization_id!=comparison[1].organization_id:
         raise ValueError('Для сравнения дат выберите две оценки одной организации.')
     return render_template('reports.html',rows=rows,organizations=Organization.query.all(),oid=oid,comparison=comparison)
